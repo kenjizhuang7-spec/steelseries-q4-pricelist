@@ -9,9 +9,10 @@ const hexOk = h => /^#[0-9a-fA-F]{6}$/.test(h || '') ? h : '#999999';
 // "1,887" / "₱1,887.00" / 1887 -> 1887; blanks, 0 and #N/A -> null
 const num = v => { const n = parseFloat(String(v ?? '').replace(/[^0-9.\-]/g, '')); return Number.isFinite(n) && n > 0 ? n : null; };
 
+const SKU = new Map(CAT.skus.map(([pn, model, colour, hex, ean], i) => [pn, { model, colour, hex, ean, i }]));
 let models = [], skus = [];
 const filter = { cat: null, newOnly: false, changedOnly: false, q: '', sort: '' }, sel = {};
-let changes = {}, removed = [], loadedAt = null, liveOk = false;
+let changes = {}, removed = [], loadedAt = null, liveOk = false, compared = false;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let cart = store.get('ssq4cart', {});   // part no. -> quantity
 const isDealer = () => !document.body.classList.contains('retail');
@@ -24,17 +25,18 @@ function build(rows) {
   rows.forEach((r, i) => {
     const pn = String(r.pn || '').trim();
     if (!pn || num(r.msrp) == null || num(r.offer) == null) return;
-    const known = CAT.skus[pn];
+    const known = SKU.get(pn);
     let model;
-    if (known && byId[known[0]]) model = known[0];
+    if (known && byId[known.model]) model = known.model;
     else { // promo SKU not in the catalogue yet: give it its own card under "Other"
       model = 'x-' + pn;
       byId[model] = { id: model, name: String(r.code || pn).replace(/^SSERIES\s+\S+\s+/i, ''), cat: 'Other', tag: '', specs: [] };
     }
     out.push({
-      pn, model, order: i,
-      colour: known ? known[1] : (String(r.code || pn)),
-      hex: known ? known[2] : '#1c1c1f',
+      pn, model, order: known ? known.i : 1e6 + i,   // catalogue order first, then sheet order
+      colour: known ? known.colour : (String(r.code || pn)),
+      hex: known ? known.hex : '#1c1c1f',
+      ean: known ? known.ean || '' : '',
       code: r.code || '',
       isNew: /new/i.test(r.status || ''),
       std: num(r.std), srp: num(r.srp), msrp: num(r.msrp), offer: num(r.offer)
@@ -42,7 +44,7 @@ function build(rows) {
   });
   const used = new Set(out.map(s => s.model));
   models = Object.values(byId).filter(m => used.has(m.id));
-  skus = out;
+  skus = out.sort((a, b) => a.order - b.order);
 }
 
 function parseCSV(text) {
@@ -79,33 +81,60 @@ const skusOf = m => skus.filter(s => s.model === m.id);
 const catOf = s => (models.find(m => m.id === s.model) || {}).cat;
 const imgSrc = s => 'photos/' + encodeURIComponent(s.pn) + '.webp';
 const saving = s => s.std != null && s.offer != null ? s.std - s.offer : null;
+const discount = s => s.srp > 0 && s.msrp != null && s.msrp < s.srp ? 1 - s.msrp / s.srp : null;   // promo SRP vs regular SRP
 const nameOf = s => { const m = models.find(x => x.id === s.model); return m ? m.name + (m.cat === 'Other' ? '' : ' — ' + s.colour) : s.pn; };
 // smaller value sorts first
 const SORTS = {
   'offer-asc': s => s.offer ?? 1e12,
   'offer-desc': s => -(s.offer ?? 0),
   'margin-desc': s => -(margin(s) ?? -1),
-  'save-desc': s => -(saving(s) ?? -1e12)
+  'save-desc': s => -(saving(s) ?? -1e12),
+  'msrp-asc': s => s.msrp ?? 1e12,
+  'msrp-desc': s => -(s.msrp ?? 0),
+  'off-desc': s => -(discount(s) ?? -1)
 };
+const SORT_LABELS = {
+  dealer: [['', 'Sort: catalogue order'], ['offer-asc', 'Promo offer: low to high'], ['offer-desc', 'Promo offer: high to low'], ['margin-desc', 'Highest dealer margin'], ['save-desc', 'Biggest saving vs standard PL']],
+  retail: [['', 'Sort: catalogue order'], ['msrp-asc', 'Promo SRP: low to high'], ['msrp-desc', 'Promo SRP: high to low'], ['off-desc', 'Biggest discount vs PL SRP']]
+};
+function fillSort() {
+  const opts = SORT_LABELS[isDealer() ? 'dealer' : 'retail'];
+  if (!opts.some(([v]) => v === filter.sort)) filter.sort = '';
+  $('sort').innerHTML = opts.map(([v, l]) => `<option value="${v}"${v === filter.sort ? ' selected' : ''}>${esc(l)}</option>`).join('');
+}
+// Search: the exact phrase wins ("nova 5p"). If nothing has it, match every word in any order,
+// first on the item's own details ("white nova 5p"), then with its model and category ("white keyboard").
+let found = null;   // matching part numbers, or null when the search box is empty
+function runSearch() {
+  const words = filter.q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) { found = null; return; }
+  const own = s => [s.pn, s.ean, s.colour, s.code].join(' ').toLowerCase();
+  const all = s => { const m = models.find(x => x.id === s.model); return `${m.name} ${m.tag} ${own(s)} ${m.cat}`.toLowerCase(); };
+  const hits = (text, ws) => skus.filter(s => { const t = text(s); return ws.every(w => t.includes(w)); });
+  found = new Set([[all, [words.join(' ')]], [own, words], [all, words]].map(a => hits(...a)).find(r => r.length)?.map(s => s.pn));
+}
+// Is this item in the current view? Used by both the page and the printout, so they always match.
+const inView = (m, s) => (!filter.cat || m.cat === filter.cat) && (!filter.newOnly || s.isNew) && (!filter.changedOnly || !!changes[s.pn]) && (!found || found.has(s.pn));
 
 function render() {
-  const ms = skus.map(margin).filter(v => v != null), offers = skus.map(s => s.offer).filter(Boolean);
-  const mx = ms.length ? Math.max(...ms) : null;
-  $('h1').textContent = `Q4 Promotion: ${skus.length} SKUs` + (mx != null ? ` at up to ${pct(mx)} dealer margin` : '');
-  $('figs').innerHTML = [[skus.length, 'promo SKUs'], [models.length, 'models in ' + cats().length + ' categories'], [pct(mx), 'top dealer margin'], [offers.length ? peso(Math.min(...offers)) : '—', 'lowest promo offer']]
+  runSearch();
+  // Customer view must not mention dealer margin or the dealer offer.
+  const d = isDealer(), top = f => { const v = skus.map(f).filter(x => x != null); return v.length ? Math.max(...v) : null; };
+  const low = f => { const v = skus.map(f).filter(Boolean); return v.length ? peso(Math.min(...v)) : '—'; };
+  const mx = d ? pct(top(margin)) : top(discount) == null ? '—' : Math.floor(top(discount) * 100) + '%';
+  $('h1').textContent = `Q4 Promotion: ${skus.length} SKUs` + (mx === '—' ? '' : ` at up to ${mx} ${d ? 'dealer margin' : 'off'}`);
+  $('figs').innerHTML = [[skus.length, 'promo SKUs'], [models.length, 'models in ' + cats().length + ' categories']].concat(d
+    ? [[mx, 'top dealer margin'], [low(s => s.offer), 'lowest promo offer']]
+    : [[mx, 'top discount vs PL SRP'], [low(s => s.msrp), 'lowest promo SRP']])
     .map(([b, s]) => `<div class="fig1"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
   $('cats').innerHTML = cats().map(c => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${filter.cat === c}">${esc(c)} <small>${skus.filter(s => catOf(s) === c).length}</small></button>`).join('')
     + `<button type="button" class="chip" id="newChip" aria-pressed="${filter.newOnly}">New <small>${skus.filter(s => s.isNew).length}</small></button>`
     + (Object.keys(changes).length ? `<button type="button" class="chip chg" id="chgChip" aria-pressed="${filter.changedOnly}">Changed <small>${Object.keys(changes).length}</small></button>` : '');
-  const t = filter.q.toLowerCase();
   const sorter = SORTS[filter.sort] || null;
   const html = cats().filter(c => !filter.cat || filter.cat === c).map(c => {
     const groups = models.filter(m => m.cat === c).map(m => {
-      let list = skusOf(m);
-      if (filter.newOnly) list = list.filter(s => s.isNew);
-      if (filter.changedOnly) list = list.filter(s => changes[s.pn]);
-      if (t) list = list.filter(s => (m.name + ' ' + m.tag + ' ' + s.pn + ' ' + s.colour + ' ' + s.code).toLowerCase().includes(t));
-      if (sorter) list = list.slice().sort((a, b) => sorter(a) - sorter(b));
+      const list = skusOf(m).filter(s => inView(m, s));
+      if (sorter) list.sort((a, b) => sorter(a) - sorter(b));
       return { m, list };
     }).filter(g => g.list.length);
     if (sorter) groups.sort((a, b) => sorter(a.list[0]) - sorter(b.list[0]));
@@ -116,15 +145,16 @@ function render() {
   $('empty').style.display = html ? 'none' : 'block';
 }
 
+const dims = m => { const d = [['Size', m.size], ['Weight', m.weight]].filter(x => x[1]); return d.length ? `<dl class="dim">${d.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''; };
 function card(m, list) {
   const cur = list.find(s => s.pn === sel[m.id]) || list[0];
   const sw = list.length > 1 ? `<div class="sw" role="group" aria-label="Colourway">${list.map(s => `<button type="button" data-m="${esc(m.id)}" data-pn="${esc(s.pn)}" aria-pressed="${s === cur}" title="${esc(s.colour)}" aria-label="${esc(s.colour)}" style="background:${hexOk(s.hex)}"></button>`).join('')}</div>` : '';
-  const rows = list.map(s => `<tr class="${cart[s.pn] ? 'incart' : ''}"><td class="c1"><span class="dot" style="background:${hexOk(s.hex)}"></span>${esc(s.colour)}${s.isNew ? '<span class="nb">NEW</span>' : ''}${chgBadge(s)}</td><td class="c2">${esc(s.pn)}</td><td class="code">${esc(s.code)}</td>
-    <td class="dl" data-l="Standard PL">${peso(s.std)}</td><td data-l="PL SRP">${s.srp != null && s.srp !== s.msrp ? `<span class="was">${peso(s.srp)}</span>` : peso(s.srp)}</td><td data-l="Q4 Promo SRP">${peso(s.msrp)}</td><td class="dl offer" data-l="Q4 Promo Offer">${peso(s.offer)}</td><td class="dl pct" data-l="Promo %">${pct(margin(s))}</td><td class="dl save" data-l="Saving vs PL">${saving(s) > 0 ? peso(saving(s)) : '—'}</td>
-    <td class="rowact"><span class="qty"><button type="button" data-q="-1" data-pn="${esc(s.pn)}" aria-label="One less ${esc(s.colour)}">−</button><input type="number" min="0" inputmode="numeric" value="${cart[s.pn] || 0}" data-qi="${esc(s.pn)}" aria-label="Quantity, ${esc(s.colour)}"><button type="button" data-q="1" data-pn="${esc(s.pn)}" aria-label="One more ${esc(s.colour)}">+</button></span><button type="button" class="btn sm" data-mc="${esc(s.pn)}">Margin</button></td></tr>`).join('');
+  const rows = list.map(s => `<tr class="${cart[s.pn] ? 'incart' : ''}"><td class="c1"><span class="dot" style="background:${hexOk(s.hex)}"></span>${esc(s.colour)}${s.isNew ? '<span class="nb">NEW</span>' : ''}${chgBadge(s)}</td><td class="c2">${esc(s.pn)}</td><td class="ean" data-l="EAN">${esc(s.ean || '—')}</td><td class="code">${esc(s.code)}${s.ean ? `<span class="ean2">EAN ${esc(s.ean)}</span>` : ''}</td>
+    <td class="dl" data-l="Standard PL">${peso(s.std)}</td><td data-l="PL SRP">${s.srp != null && s.srp !== s.msrp ? `<span class="was">${peso(s.srp)}</span>` : peso(s.srp)}</td><td class="msrp" data-l="Q4 Promo SRP">${peso(s.msrp)}</td><td class="dl offer" data-l="Q4 Promo Offer">${peso(s.offer)}</td><td class="dl pct" data-l="Promo %">${pct(margin(s))}</td><td class="dl save" data-l="Saving vs PL">${saving(s) > 0 ? peso(saving(s)) : '—'}</td>
+    <td class="rowact"><span class="qty"><button type="button" data-q="-1" data-pn="${esc(s.pn)}" aria-label="One less ${esc(s.colour)}">−</button><input type="number" min="0" inputmode="numeric" value="${cart[s.pn] || 0}" data-qi="${esc(s.pn)}" aria-label="Quantity, ${esc(s.colour)}"><button type="button" data-q="1" data-pn="${esc(s.pn)}" aria-label="One more ${esc(s.colour)}">+</button></span><button type="button" class="btn sm dl" data-mc="${esc(s.pn)}">Margin</button></td></tr>`).join('');
   return `<article class="card"><div class="top"><div class="plate">${cur.isNew ? '<span class="newb">NEW</span>' : ''}<div class="ph"><img id="img-${esc(m.id)}" src="${esc(imgSrc(cur))}" alt="${esc(m.name + ' — ' + cur.colour)}" loading="lazy" decoding="async"></div>${sw}<div class="cap" id="cap-${esc(m.id)}">${esc(cur.colour)}</div></div>
-  <div class="info"><h3>${esc(m.name)}</h3>${m.tag ? `<span class="tagl">${esc(m.tag)}</span>` : ''}${m.specs.length ? `<button type="button" class="more" data-act="specs" aria-expanded="false">Show specs</button><ul>${m.specs.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}</div></div>
-  <div class="tbl"><table class="stack"><thead><tr><th>Colour</th><th>Part no.</th><th>Item code</th><th class="dl">Standard PL</th><th>PL SRP</th><th>Q4 Promo SRP</th><th class="dl">Q4 Promo Offer</th><th class="dl">Promo %</th><th class="dl">Saving vs PL</th><th>Order</th></tr></thead><tbody>${rows}</tbody></table></div></article>`;
+  <div class="info"><h3>${esc(m.name)}</h3>${m.tag ? `<span class="tagl">${esc(m.tag)}</span>` : ''}${dims(m)}${m.specs.length ? `<button type="button" class="more" data-act="specs" aria-expanded="false">Show specs</button><ul>${m.specs.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}</div></div>
+  <div class="tbl"><table class="stack"><thead><tr><th>Colour</th><th>Part no.</th><th class="ean">EAN</th><th>Item code</th><th class="dl">Standard PL</th><th>PL SRP</th><th>Q4 Promo SRP</th><th class="dl">Q4 Promo Offer</th><th class="dl">Promo %</th><th class="dl">Saving vs PL</th><th>Order</th></tr></thead><tbody>${rows}</tbody></table></div></article>`;
 }
 
 // photo missing -> placeholder
@@ -147,7 +177,7 @@ document.addEventListener('click', e => {
 });
 let qT = 0; $('q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { filter.q = e.target.value.trim(); render(); }, 150); });
 const dealer = $('dealer');
-const setD = () => { document.body.classList.toggle('retail', !dealer.checked); try { localStorage.setItem('ssq4dealer', dealer.checked ? '1' : '0'); } catch (e) {} };
+const setD = () => { document.body.classList.toggle('retail', !dealer.checked); fillSort(); try { localStorage.setItem('ssq4dealer', dealer.checked ? '1' : '0'); } catch (e) {} };
 try { if (localStorage.getItem('ssq4dealer') === '0') dealer.checked = false; } catch (e) {}
 dealer.addEventListener('change', setD); setD();
 $('src').textContent = C.source;
@@ -211,8 +241,8 @@ $('cartShare').addEventListener('click', async () => {
 });
 $('cartCsv').addEventListener('click', () => {
   const d = isDealer(), q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = ['Part no.', 'Item', 'Item code', 'Qty', d ? 'Promo offer' : 'Promo SRP', 'Line total'].concat(d ? ['Standard PL', 'Promo SRP'] : []);
-  const rows = cartLines().filter(l => l.s).map(({ s, qty }) => { const p = d ? s.offer : s.msrp; return [s.pn, nameOf(s), s.code, qty, p, qty * p].concat(d ? [s.std, s.msrp] : []); });
+  const head = ['Part no.', 'EAN', 'Item', 'Item code', 'Qty', d ? 'Promo offer' : 'Promo SRP', 'Line total'].concat(d ? ['Standard PL', 'Promo SRP'] : []);
+  const rows = cartLines().filter(l => l.s).map(({ s, qty }) => { const p = d ? s.offer : s.msrp; return [s.pn, s.ean, nameOf(s), s.code, qty, p, qty * p].concat(d ? [s.std, s.msrp] : []); });
   const csv = '\ufeff' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n');
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: `steelseries-q4-${d ? 'order' : 'quote'}-${new Date().toISOString().slice(0, 10)}.csv` });
   document.body.append(a); a.click(); a.remove();
@@ -271,7 +301,7 @@ $('sort').addEventListener('change', e => { filter.sort = e.target.value; render
 dealer.addEventListener('change', updateCart);
 
 // ---------- price-change alert ----------
-// Each device remembers the prices it last saw. When the live sheet differs, it says what changed.
+// Each device remembers the prices it last saw. When the prices differ on a later visit, it says what changed.
 const FIELDS = [['offer', 'Promo offer', true], ['msrp', 'Promo SRP', false], ['std', 'Standard PL', true], ['srp', 'PL SRP', false]];
 const snapOf = () => ({ at: new Date().toISOString(), prices: Object.fromEntries(skus.map(s => [s.pn, FIELDS.map(([f]) => s[f] ?? null)])), names: Object.fromEntries(skus.map(s => [s.pn, nameOf(s)])) });
 function diffPrices(prev) {
@@ -303,6 +333,7 @@ function renderAlert(prevAt) {
   el.hidden = false;
 }
 function checkChanges() {
+  compared = true;
   const prev = store.get('ssq4seen', null);
   if (!prev || !prev.prices) { store.set('ssq4seen', snapOf()); return; }   // first visit: remember, nothing to compare
   diffPrices(prev);
@@ -313,35 +344,34 @@ document.addEventListener('click', e => {
   if (e.target.closest('#alSeen')) { store.set('ssq4seen', snapOf()); changes = {}; removed = []; filter.changedOnly = false; $('alert').hidden = true; render(); toast('Prices marked as seen.'); }
   if (e.target.closest('#alShow')) { filter.changedOnly = true; filter.cat = null; render(); $('list').scrollIntoView({ behavior: 'smooth' }); }
 });
-dealer.addEventListener('change', () => { render(); if (liveOk) renderAlert((store.get('ssq4seen', {}) || {}).at); });
+dealer.addEventListener('change', () => { render(); if (compared) renderAlert((store.get('ssq4seen', {}) || {}).at); });
 
 // ---------- printable pricelist ----------
 function buildPrint() {
-  const d = isDealer(), t = filter.q.toLowerCase();
-  const pick = s => { const m = models.find(x => x.id === s.model); return (!filter.cat || m.cat === filter.cat) && (!filter.newOnly || s.isNew) && (!filter.changedOnly || changes[s.pn]) && (!t || (m.name + ' ' + s.pn + ' ' + s.colour + ' ' + s.code).toLowerCase().includes(t)); };
-  const cols = ['Part no.', 'Product', 'Colour'].concat(d ? ['Standard PL'] : [], ['PL SRP', 'Q4 Promo SRP'], d ? ['Q4 Promo Offer', 'Promo %'] : []);
+  const d = isDealer();
+  const cols = ['Part no.', 'EAN', 'Product', 'Colour'].concat(d ? ['Standard PL'] : [], ['PL SRP', 'Q4 Promo SRP'], d ? ['Q4 Promo Offer', 'Promo %'] : []);
   let n = 0;
   const body = cats().map(c => {
-    const rows = models.filter(m => m.cat === c).flatMap(m => skusOf(m).filter(pick).map(s => {
+    const rows = models.filter(m => m.cat === c).flatMap(m => skusOf(m).filter(s => inView(m, s)).map(s => {
       n++;
-      const cells = [s.pn, m.name + (s.isNew ? ' (NEW)' : ''), m.cat === 'Other' ? '' : s.colour].concat(d ? [peso(s.std)] : [], [peso(s.srp), peso(s.msrp)], d ? [peso(s.offer), pct(margin(s))] : []);
-      return `<tr class="${changes[s.pn] ? 'pchg' : ''}">${cells.map((v, i) => `<td class="${i > 2 ? 'n' : ''}">${esc(v)}</td>`).join('')}</tr>`;
+      const cells = [s.pn, s.ean || '—', m.name + (s.isNew ? ' (NEW)' : ''), m.cat === 'Other' ? '' : s.colour].concat(d ? [peso(s.std)] : [], [peso(s.srp), peso(s.msrp)], d ? [peso(s.offer), pct(margin(s))] : []);
+      return `<tr class="${changes[s.pn] ? 'pchg' : ''}">${cells.map((v, i) => `<td class="${i > 3 ? 'n' : ''}">${esc(v)}</td>`).join('')}</tr>`;
     }));
     return rows.length ? `<tr class="pcat"><th colspan="${cols.length}">${esc(c)}</th></tr>${rows.join('')}` : '';
   }).join('');
   const asOf = liveOk ? loadedAt.toLocaleString('en-PH', { dateStyle: 'long', timeStyle: 'short' }) : FB.asOf;
-  const narrowed = filter.cat || filter.newOnly || filter.changedOnly || t;
+  const narrowed = filter.cat || filter.newOnly || filter.changedOnly || filter.q;
   $('printSheet').innerHTML = `<header><div><h1>SteelSeries Q4 Promotion ${d ? 'dealer pricelist' : 'price list'}</h1>
     <p>${n} item${n === 1 ? '' : 's'}${narrowed ? ' (filtered view)' : ''} · Prices in Philippine pesos · Prices as of ${esc(asOf)}</p></div></header>
-    <table><thead><tr>${cols.map((c, i) => `<th class="${i > 2 ? 'n' : ''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
-    <p class="pfoot">${d ? 'Q4 Promo Offer is the dealer price during the promotion; Promo % is the dealer margin on the Q4 promo SRP. ' : ''}${Object.keys(changes).length ? 'Shaded rows changed since your last visit. ' : ''}Prices subject to change; confirm before ordering. Source: ${esc(C.source)}.</p>`;
+    <table><thead><tr>${cols.map((c, i) => `<th class="${i > 3 ? 'n' : ''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
+    <p class="pfoot">${d ? 'Q4 Promo Offer is the dealer price during the promotion; Promo % is the dealer margin on the Q4 promo SRP. ' : ''}${Object.keys(changes).length ? 'Shaded rows changed since your last visit. ' : ''}Prices subject to change; confirm before ordering.${d ? ` Source: ${esc(C.source)}.` : ''}</p>`;
 }
 $('printBtn').addEventListener('click', () => { buildPrint(); window.print(); });
 window.addEventListener('beforeprint', buildPrint);
 
 // ---------- start ----------
 build(FB.rows); render(); updateCart();
-if (!C.sheetId) $('note').textContent = `Prices as of ${FB.asOf}.`;
+if (!C.sheetId) { $('note').textContent = `Prices as of ${FB.asOf}.`; checkChanges(); }
 else loadSheet().then(rows => {
   build(rows); liveOk = true; loadedAt = new Date(); render(); updateCart(); checkChanges();
   $('note').textContent = 'Live prices from the Google Sheet, loaded ' + loadedAt.toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) + '.';

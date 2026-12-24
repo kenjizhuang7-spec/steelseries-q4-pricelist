@@ -1,6 +1,6 @@
-// Copy of the sheet's promo rows, taken 21 Dec 2026.
-// Only used if the live Google Sheet cannot be reached.
-window.FALLBACK = { asOf: "21 Dec 2026", rows: [
+// Copy of the sheet's promo rows. Last checked against the sheet on 24 Dec 2026: no differences.
+// Shown while live prices are off, or if the live sheet cannot be reached.
+window.FALLBACK = { asOf: "24 Dec 2026", rows: [
 {
 "pn": "61650",
 "status": "Current",
