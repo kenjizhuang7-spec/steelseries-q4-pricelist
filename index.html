@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SteelSeries Q4 Promo Pricelist</title>
+<meta name="description" content="SteelSeries Q4 promotion dealer pricelist: headsets, earbuds, keyboards, mice and mousepads, with standard and promo pricing in Philippine pesos.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="mast band"><div class="wrap">
+<div class="brand">SteelSeries · Dealer pricelist</div>
+<h1 id="h1">Q4 Promotion pricelist</h1>
+<p>Every SteelSeries item on the Q4 promotion, with specifications and both standard and promo pricing. Prices in Philippine pesos.</p>
+<div class="figs" id="figs"></div>
+</div></header>
+
+<nav class="bar" aria-label="Categories"><div class="wrap">
+<div class="cats" id="cats"></div>
+<div class="tools">
+<input type="search" id="q" placeholder="Search model, colour or part no." aria-label="Search">
+<select id="sort" aria-label="Sort">
+<option value="">Sort: catalogue order</option>
+<option value="offer-asc">Promo offer: low to high</option>
+<option value="offer-desc">Promo offer: high to low</option>
+<option value="margin-desc">Highest dealer margin</option>
+<option value="save-desc">Biggest saving vs standard PL</option>
+</select>
+<label class="tog"><input type="checkbox" id="dealer" checked> Dealer prices</label>
+<button type="button" class="btn" id="openMc">Margin checker</button>
+<button type="button" class="btn" id="printBtn">Print / PDF</button>
+</div>
+</div></nav>
+
+<main class="band"><div class="wrap">
+<p class="legend">Standard PL and PL SRP are the regular prices. Q4 Promo SRP is the promotional shelf price; Q4 Promo Offer is the dealer price during the promotion; Promo % is the dealer margin on the promo SRP. Tap a colour dot to see that colourway.</p>
+<p class="note" id="note">Loading the latest prices…</p>
+<section class="alert" id="alert" hidden aria-live="polite"></section>
+<div id="list"></div>
+<div class="empty" id="empty">No SKU matches this view.</div>
+</div></main>
+
+<footer class="band"><div class="wrap">Prices: <span id="src"></span>. Product photos: DataBlitz product listings. Specifications: SteelSeries product pages and published retailer spec sheets; confirm against current SteelSeries documentation before quoting to customers.</div></footer>
+
+<div class="cartbar" id="cartbar" role="region" aria-label="Order"><div><b id="cbTotal">₱0</b><br><span id="cbInfo">0 items</span></div><button type="button" class="btn pri" id="openCart">View order</button></div>
+
+<dialog id="dMc"><div class="dlg">
+<h3>Margin checker <button type="button" class="btn ghost sm" data-close>Close</button></h3>
+<label class="f">Product<select id="mcSku"></select></label>
+<p class="ref" id="mcRef"></p>
+<div class="grid2">
+<label class="f">Your selling price (₱)<input id="mcPrice" type="number" inputmode="decimal" min="0" step="1"></label>
+<label class="f">Your cost (₱) <small>defaults to the Q4 promo offer</small><input id="mcCost" type="number" inputmode="decimal" min="0" step="1"></label>
+<label class="f">Quantity<input id="mcQty" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
+<label class="f">Target margin (%) <small>gives the price you need</small><input id="mcTarget" type="number" inputmode="decimal" min="0" max="95" step="0.5" value="20"></label>
+</div>
+<div class="kpis" id="mcKpis"></div>
+<div id="mcFlags"></div>
+<table class="ladder" id="mcLadder"></table>
+</div></dialog>
+
+<dialog id="dCart"><div class="dlg">
+<h3>Order <button type="button" class="btn ghost sm" data-close>Close</button></h3>
+<div class="kpis" id="cartKpis"></div>
+<div class="tbl"><table class="lines" id="cartLines"></table></div>
+<label class="f">Note on the quote <small>optional, e.g. dealer name or delivery date</small><input id="cartNote" maxlength="200"></label>
+<div class="dlgact">
+<button type="button" class="btn" id="cartClear">Clear order</button>
+<button type="button" class="btn" id="cartCsv">Download CSV</button>
+<button type="button" class="btn" id="cartShare">Share</button>
+<button type="button" class="btn pri" id="cartCopy">Copy as text</button>
+</div>
+</div></dialog>
+<section class="printsheet" id="printSheet" aria-hidden="true"></section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="catalog.js"></script>
+<script src="fallback.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

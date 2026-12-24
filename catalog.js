@@ -1,0 +1,76 @@
+// Product catalogue: names, specs, colours and photos.
+// Prices do NOT live here. They are read live from the Google Sheet (see config.js).
+// To add a new promo product: add its model (if new) and a SKU line below, and put
+// its photo in photos/<part number>.webp. A promo SKU missing from this file still
+// appears on the site under "Other", using its item code from the sheet.
+
+window.CATALOG = {
+  categories: ["Headsets", "Gamebuds", "Keyboards", "Mice", "Mousepads", "Other"],
+  models: [
+    { id: "tusq", name: "Tusq In-Ear Gaming Headset", cat: "Headsets", tag: "Wired · 3.5 mm", specs: ["In-ear mobile gaming headset with detachable boom mic plus built-in backup mic", "Frequency response 20–20,000 Hz; sensitivity 102 dBSPL", "Single 3.5 mm 4-pole plug, 1.2 m cable", "Works with PC, Mac, PlayStation, Xbox controller (3.5 mm jack), Switch, Android, handhelds", "In the box: 3 sizes of silicone ear tips, carrying pouch"] },
+    { id: "nova1", name: "Arctis Nova 1", cat: "Headsets", tag: "Wired · 3.5 mm · Multi-platform", specs: ["40 mm neodymium drivers, 20–22,000 Hz, 36 Ω", "Fully retractable ClearCast Gen 2 noise-cancelling mic (bidirectional)", "236 g ultra-lightweight build with AirWeave memory-foam cushions", "3.5 mm: PC, PlayStation, Xbox, Switch, Mac, mobile", "On-earcup volume and mic mute; 360° spatial audio via Sonar (PC)"] },
+    { id: "nova1x", name: "Arctis Nova 1X (Xbox)", cat: "Headsets", tag: "Wired · 3.5 mm · Xbox edition", specs: ["Xbox edition of the Arctis Nova 1, also works with PC, PlayStation, Switch and mobile", "40 mm neodymium drivers, 20–22,000 Hz, 36 Ω", "Fully retractable ClearCast Gen 2 noise-cancelling mic", "Lightweight build, AirWeave memory-foam cushions", "On-earcup volume and mic mute"] },
+    { id: "nova3p", name: "Arctis Nova 3P Wireless", cat: "Headsets", tag: "2.4 GHz + Bluetooth 5.3 · PlayStation", specs: ["Quick-Switch wireless: 2.4 GHz USB-C dongle + Bluetooth 5.3", "Up to 40 hours battery, USB-C charging", "Neodymium drivers, 20–22,000 Hz, 36 Ω", "Detachable ClearCast mic (bidirectional) with pop filter", "200+ game audio presets in the Arctis App; 260 g", "Works with PS5, PC, Switch, Meta Quest, mobile"] },
+    { id: "nova3x", name: "Arctis Nova 3X Wireless", cat: "Headsets", tag: "2.4 GHz + Bluetooth 5.3 · Xbox", specs: ["Xbox wireless version; also works with PlayStation, PC, Switch, mobile", "Quick-Switch wireless: 2.4 GHz USB-C dongle + Bluetooth 5.3", "Up to 40 hours battery, USB-C charging", "Neodymium drivers, 20–22,000 Hz, 36 Ω", "Detachable ClearCast mic with pop filter", "200+ game audio presets in the Arctis App; 260 g"] },
+    { id: "nova5", name: "Arctis Nova 5 Wireless (5 · 5P · 5X)", cat: "Headsets", tag: "2.4 GHz + Bluetooth · 60-hour battery", specs: ["Three versions: Nova 5 (PC/PlayStation/Switch), Nova 5P (PlayStation), Nova 5X (Xbox)", "Quick-Switch wireless: 2.4 GHz USB-C dongle + Bluetooth", "Up to 60 hours battery with USB-C fast charge", "40 mm neodymium drivers, 20–22,000 Hz, 36 Ω", "Retractable noise-cancelling mic", "100+ game audio presets in the Arctis Companion App", "In the box: USB-C dongle, 1.5 m dongle extension cable, 1.5 m charging cable"] },
+    { id: "gamebuds", name: "Arctis GameBuds (PlayStation / PC)", cat: "Gamebuds", tag: "True wireless · ANC · 2.4 GHz + BT 5.3", specs: ["Ultra-low-latency 2.4 GHz for PS5 and PC, plus Bluetooth 5.3", "4-mic hybrid Active Noise Cancellation with Transparency mode", "Up to 10 hours per charge; 40 hours with the case", "Qi wireless charging case; 15-min fast charge for 3 hours", "100+ audio presets via the Arctis app; IP55 water and dust resistant"] },
+    { id: "apex3tkl", name: "Apex 3 TKL", cat: "Keyboards", tag: "Wired · Tenkeyless · IP32", specs: ["Whisper-Quiet gaming switches rated for 20 million keypresses", "IP32 water and dust resistant", "8-zone RGB illumination that reacts to games and Discord", "Dedicated multimedia controls; gaming-grade anti-ghosting", "Triple cable routing; 364 × 150 × 40 mm, 639 g", "Works with Windows, Mac, Xbox and PlayStation"] },
+    { id: "apex3", name: "Apex 3 (Full Size)", cat: "Keyboards", tag: "Wired · Full size · IP32", specs: ["Full-size layout with numpad", "Whisper-Quiet gaming switches rated for 20 million keypresses", "IP32 water and dust resistant", "10-zone RGB illumination", "Premium magnetic wrist rest; dedicated multimedia controls", "Anti-ghosting; 2 m cable"] },
+    { id: "rival3g2", name: "Rival 3 Gen 2", cat: "Mice", tag: "Wired · 8,500 DPI", specs: ["TrueMove Core optical sensor (8,500 DPI), co-developed with PixArt", "1.35 ms click latency; 60 million click durability", "77 g, 120.6 × 67 × 38 mm, symmetrical shape", "100% PTFE feet; 360° Prism RGB underglow", "1.8 m cable"] },
+    { id: "rival3wlg2", name: "Rival 3 Wireless Gen 2", cat: "Mice", tag: "2.4 GHz + Bluetooth · 18,000 DPI", specs: ["TrueMove Air optical sensor (18,000 DPI)", "2.4 GHz and Bluetooth; 1.9 ms click latency", "Up to 200 hours (2.4 GHz) / 450 hours (Bluetooth) on AAA batteries", "Runs on one or two AAA batteries: 95 g to 106 g", "100% PTFE feet; 60 million click durability; 6 buttons"] },
+    { id: "aerox3", name: "Aerox 3 (2022 Edition) — Wired", cat: "Mice", tag: "Wired · 8,500 DPI · IP54", specs: ["TrueMove Core optical sensor: 8,500 CPI, 300 IPS, 35G", "Ultra-lightweight 59 g honeycomb shell", "IP54 AquaBarrier water and dust resistance", "Golden Micro IP54 switches rated for 80 million clicks", "USB-C super-mesh cable; 100% PTFE skates; 3-zone RGB"] },
+    { id: "aerox3wlg2", name: "Aerox 3 Wireless Gen 2", cat: "Mice", tag: "2.4 GHz + Bluetooth · 26,000 DPI · 4K polling", specs: ["TrueMove 26K optical sensor (26,000 DPI); up to 4,000 Hz wireless polling", "68 g ultra-light honeycomb design", "Up to 120 hours on 2.4 GHz (1K polling), up to 200 hours on Bluetooth", "IP54 AquaBarrier water resistance; 80 million click durability", "1.2 ms click latency; 100% PTFE feet; RGB"] },
+    { id: "qckheavym", name: "QcK Heavy Medium", cat: "Mousepads", tag: "Cloth · Extra thick", specs: ["320 × 270 × 6 mm", "Micro-woven cloth surface, optimised for low and high CPI", "Extra-thick non-slip rubber base for wrist comfort and stability", "Durable and washable"] },
+    { id: "qckhard", name: "QcK Hard Pad Medium", cat: "Mousepads", tag: "Hard surface · Low friction", specs: ["320 × 270 × 3 mm", "Hard polyethylene surface for maximum speed", "Multi-layer construction with solid polymer core", "Non-slip rubber base"] },
+    { id: "qckheavyl", name: "QcK Heavy Large", cat: "Mousepads", tag: "Cloth · Extra thick", specs: ["450 × 400 mm, 4 mm QcK Heavy thickness", "Micro-woven cloth surface, optimised for low and high CPI", "Thick non-slip rubber base for wrist comfort", "Durable and washable"] },
+    { id: "qckheavyxxl", name: "QcK Heavy XXL", cat: "Mousepads", tag: "Cloth · Desk size · Extra thick", specs: ["900 × 400 mm, 4 mm QcK Heavy thickness — fits keyboard and mouse", "Micro-woven cloth surface, optimised for low and high CPI", "Thick non-slip rubber base", "Durable and washable"] },
+    { id: "qck3xl", name: "QcK 3XL", cat: "Mousepads", tag: "Cloth · Full desk coverage", specs: ["1220 × 590 × 3 mm — covers the whole desk", "Micro-woven cloth surface, optimised for low and high CPI", "Non-slip rubber base", "Durable and washable"] },
+    { id: "qckl", name: "QcK Large (Colours)", cat: "Mousepads", tag: "Cloth · 2 mm", specs: ["450 × 400 × 2 mm", "Micro-woven cloth surface, optimised for low and high CPI", "Non-slip silicone rubber base", "Durable and washable"] }
+  ],
+  // part number -> [model id, colour name, swatch colour]
+  skus: {
+    "61650": ["tusq", "Black", "#1c1c1f"],
+    "61606": ["nova1", "Black", "#1c1c1f"],
+    "61607": ["nova1", "White", "#f1f1ef"],
+    "61616": ["nova1x", "Black", "#1c1c1f"],
+    "61687": ["nova3p", "White", "#f1f1ef"],
+    "61688": ["nova3p", "Aqua", "#6ccfcb"],
+    "61692": ["nova3p", "Lavender", "#b7a4dd"],
+    "61689": ["nova3x", "Black", "#1c1c1f"],
+    "61690": ["nova3x", "White", "#f1f1ef"],
+    "61691": ["nova3x", "Aqua", "#6ccfcb"],
+    "61693": ["nova3x", "Lavender", "#b7a4dd"],
+    "61670": ["nova5", "Nova 5 · Black", "#1c1c1f"],
+    "61671": ["nova5", "Nova 5 · White", "#f1f1ef"],
+    "61673": ["nova5", "Nova 5P · Black", "#1c1c1f"],
+    "61674": ["nova5", "Nova 5P · White", "#f1f1ef"],
+    "61676": ["nova5", "Nova 5X · Black", "#1c1c1f"],
+    "61677": ["nova5", "Nova 5X · White", "#f1f1ef"],
+    "61680": ["gamebuds", "Black", "#1c1c1f"],
+    "61682": ["gamebuds", "White", "#f1f1ef"],
+    "64933": ["apex3tkl", "Aqua", "#6ccfcb"],
+    "64819": ["apex3tkl", "White", "#f1f1ef"],
+    "64951": ["apex3tkl", "Amethyst", "#9a74c9"],
+    "64795": ["apex3", "Black · RGB", "#1c1c1f"],
+    "62515": ["rival3g2", "Black", "#1c1c1f"],
+    "62516": ["rival3g2", "White", "#f1f1ef"],
+    "62523": ["rival3wlg2", "Black", "#1c1c1f"],
+    "62524": ["rival3wlg2", "White", "#f1f1ef"],
+    "62525": ["rival3wlg2", "Lavender", "#b7a4dd"],
+    "62611": ["aerox3", "Onyx", "#1c1c1f"],
+    "62717": ["aerox3wlg2", "Shadow", "#3b3b42"],
+    "62716": ["aerox3wlg2", "Magenta Haze", "#d2448f"],
+    "62715": ["aerox3wlg2", "Ghost", "#e6e8ee"],
+    "63836": ["qckheavym", "Black", "#1c1c1f"],
+    "63821": ["qckhard", "Black", "#1c1c1f"],
+    "67503": ["qckheavyl", "White", "#f1f1ef"],
+    "67502": ["qckheavyl", "Magenta", "#d2448f"],
+    "67500": ["qckheavyxxl", "Black", "#1c1c1f"],
+    "67504": ["qckheavyxxl", "White", "#f1f1ef"],
+    "67505": ["qckheavyxxl", "Magenta", "#d2448f"],
+    "63842": ["qck3xl", "Black", "#1c1c1f"],
+    "63462": ["qckl", "Aqua", "#6ccfcb"],
+    "63463": ["qckl", "Lavender", "#b7a4dd"],
+    "63464": ["qckl", "White", "#f1f1ef"]
+  }
+};
