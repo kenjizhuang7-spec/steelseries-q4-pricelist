@@ -211,3 +211,7 @@ dialog::backdrop{background:#0009}
   .printsheet tr.pchg td{background:#fff1e8;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .printsheet .pfoot{font-size:8pt;color:#444;margin-top:8px}
 }
+
+/* live prices still loading */
+.tbl,.figs{transition:opacity .2s}
+.loading .tbl,.loading .figs{opacity:.45}

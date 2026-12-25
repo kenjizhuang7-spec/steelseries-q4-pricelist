@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SteelSeries Q4 Promo Pricelist</title>
-<meta name="description" content="SteelSeries Q4 promotion dealer pricelist: headsets, earbuds, keyboards, mice and mousepads, with standard and promo pricing in Philippine pesos.">
+<title>SteelSeries Pricelist</title>
+<meta name="description" content="SteelSeries dealer pricelist: headsets, earbuds, keyboards, mice and mousepads, with standard and promo pricing in Philippine pesos.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261225">
 </head>
 <body>
 <script>try{if(localStorage.getItem('ssq4dealer')==='0')document.body.classList.add('retail')}catch(e){}</script>
 <header class="mast band"><div class="wrap">
-<div class="brand">SteelSeries · <span class="dl">Dealer pricelist</span><span class="rt">Q4 Promotion</span></div>
-<h1 id="h1">Q4 Promotion pricelist</h1>
-<p>Every SteelSeries item on the Q4 promotion, with specifications, sizes, EAN codes, and both standard and promo pricing. Prices in Philippine pesos.</p>
+<div class="brand">SteelSeries · <span class="dl">Dealer pricelist</span><span class="rt">Pricelist</span></div>
+<h1 id="h1">SteelSeries pricelist</h1>
+<p>Every SteelSeries item on promotion, with specifications, sizes, EAN codes, and both standard and promo pricing. Prices in Philippine pesos.</p>
 <div class="figs" id="figs"></div>
 </div></header>
 
@@ -27,8 +27,8 @@
 </div></nav>
 
 <main class="band"><div class="wrap">
-<p class="legend dl">Standard PL and PL SRP are the regular prices. Q4 Promo SRP is the promotional shelf price; Q4 Promo Offer is the dealer price during the promotion; Promo % is the dealer margin on the promo SRP. Tap a colour dot to see that colourway.</p>
-<p class="legend rt">PL SRP is the regular shelf price; Q4 Promo SRP is the shelf price during the promotion. Tap a colour dot to see that colourway.</p>
+<p class="legend dl">Standard PL and PL SRP are the regular prices. Promo SRP is the promotional shelf price; Promo Offer is the dealer price during the promotion; Promo % is the dealer margin on the promo SRP. Tap a colour dot to see that colourway.</p>
+<p class="legend rt">PL SRP is the regular shelf price; Promo SRP is the shelf price during the promotion. Tap a colour dot to see that colourway.</p>
 <p class="note" id="note">Loading the latest prices…</p>
 <div class="toolrow">
 <select id="sort" aria-label="Sort"></select>
@@ -50,7 +50,7 @@
 <p class="ref" id="mcRef"></p>
 <div class="grid2">
 <label class="f">Your selling price (₱)<input id="mcPrice" type="number" inputmode="decimal" min="0" step="1"></label>
-<label class="f">Your cost (₱) <small>defaults to the Q4 promo offer</small><input id="mcCost" type="number" inputmode="decimal" min="0" step="1"></label>
+<label class="f">Your cost (₱) <small>defaults to the promo offer</small><input id="mcCost" type="number" inputmode="decimal" min="0" step="1"></label>
 <label class="f">Quantity<input id="mcQty" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
 <label class="f">Target margin (%) <small>gives the price you need</small><input id="mcTarget" type="number" inputmode="decimal" min="0" max="95" step="0.5" value="20"></label>
 </div>
@@ -74,9 +74,8 @@
 <section class="printsheet" id="printSheet" aria-hidden="true"></section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js"></script>
-<script src="catalog.js"></script>
-<script src="fallback.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=20261225"></script>
+<script src="saved.js?v=20261225"></script>
+<script src="app.js?v=20261225"></script>
 </body>
 </html>
